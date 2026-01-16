@@ -1,0 +1,125 @@
+Create a conceptual ER diagram (PlantUML) for a project called
+"SNCFT Weekday Booster".
+
+This is a CONCEPTUAL (business-level) diagram, not a database schema.
+
+Entities and attributes:
+
+Entity User:
+- id : UUID
+- email : String
+- password_hash : String
+- role : Enum {passenger, admin}
+- created_at : DateTime
+- last_login : DateTime
+
+Entity Station:
+- id : UUID
+- name : String
+- city : String
+- latitude : Float
+- longitude : Float
+
+Entity TrainTrip:
+- id : UUID
+- train_number : String
+- departure_time : DateTime
+- is_weekday : Boolean
+
+Entity WeekdayOffer:
+- id : UUID
+- title : String
+- description : Text
+- discount_percentage : Float
+- valid_from : DateTime
+- valid_to : DateTime
+- active : Boolean
+
+Entity Incentive:
+- id : UUID
+- name : String
+- condition : String
+- reward_type : Enum {points, discount}
+- reward_value : Float
+
+Entity UserTrip:
+- id : UUID
+- declared_at : DateTime
+
+Entity RewardEvent:
+- id : UUID
+- granted_at : DateTime
+
+Relationships with clear meaning:
+
+- A TrainTrip departs from ONE Station (departure station)
+- A TrainTrip arrives at ONE Station (arrival station)
+
+- A WeekdayOffer can apply to MANY TrainTrip
+- A TrainTrip can have ZERO or ONE active WeekdayOffer
+
+- A User declares MANY UserTrip
+- A UserTrip refers to ONE TrainTrip
+
+- A User receives MANY RewardEvent
+- An Incentive generates MANY RewardEvent
+
+Use meaningful relationship names (declares, applies to, receives, generates).
+Use vertical layout.
+Use a clean academic style.
+Generate valid PlantUML code.
+@startuml SNCFT_Weekday_Booster_Conceptual_ER_Diagram
+entity "User" as User {
+    + id : UUID
+    + email : String
+    + password_hash : String
+    + role : Enum {passenger, admin}
+    + created_at : DateTime
+    + last_login : DateTime
+    }
+entity "Station" as Station {
+    + id : UUID
+    + name : String
+    + city : String
+    + latitude : Float
+    + longitude : Float
+    }
+entity "TrainTrip" as TrainTrip {
+    + id : UUID
+    + train_number : String
+    + departure_time : DateTime 
+    + is_weekday : Boolean
+    }
+entity "WeekdayOffer" as WeekdayOffer {
+    + id : UUID
+    + title : String
+    + description : Text
+    + discount_percentage : Float
+    + valid_from : DateTime 
+    + valid_to : DateTime
+    + active : Boolean
+    }
+entity "Incentive" as Incentive {
+    + id : UUID
+    + name : String
+    + condition : String
+    + reward_type : Enum {points, discount}
+    + reward_value : Float
+    }
+entity "UserTrip" as UserTrip {
+    + id : UUID
+    + declared_at : DateTime
+    }
+entity "RewardEvent" as RewardEvent {
+    + id : UUID
+    + granted_at : DateTime
+    }
+User "1" -- "N" UserTrip : declares
+TrainTrip "1" -- "N" UserTrip : refers to
+WeekdayOffer "1" -- "N" TrainTrip : applies to
+TrainTrip "0..1" -- "1" WeekdayOffer : has  
+User "1" -- "N" RewardEvent : receives
+Incentive "1" -- "N" RewardEvent : generates
+TrainTrip "1" -- "1" Station : departs from
+TrainTrip "1" -- "1" Station : arrives at
+@enduml

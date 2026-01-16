@@ -1,0 +1,154 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-01-07T00:00:00.000Z",
+  "__export_source": "insomnia.desktop.app:v2024.5.2",
+  "resources": [
+    {
+      "_id": "wrk_sncft",
+      "_type": "workspace",
+      "name": "SNCFT Weekday Booster",
+      "description": "Workspace for API tests",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_sncft",
+      "_type": "environment",
+      "parentId": "wrk_sncft",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:5000",
+        "admin_token": "",
+        "user_token": "",
+        "station_id": "",
+        "train_trip_id": "",
+        "user_trip_id": ""
+      }
+    },
+
+    {
+      "_id": "fld_user_management",
+      "_type": "request_group",
+      "parentId": "wrk_sncft",
+      "name": "User Management"
+    },
+
+    {
+      "_id": "req_register_user",
+      "_type": "request",
+      "parentId": "fld_user_management",
+      "name": "Register User",
+      "method": "POST",
+      "url": "{{ base_url }}/api/auth/register",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "body": { "mimeType": "application/json", "text": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"pass123\"\n}" }
+    },
+
+    {
+      "_id": "req_login_user",
+      "_type": "request",
+      "parentId": "fld_user_management",
+      "name": "Login User",
+      "method": "POST",
+      "url": "{{ base_url }}/api/auth/login",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "body": { "mimeType": "application/json", "text": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"pass123\"\n}" }
+    },
+
+    {
+      "_id": "fld_admin",
+      "_type": "request_group",
+      "parentId": "wrk_sncft",
+      "name": "Admin Actions"
+    },
+
+    {
+      "_id": "req_create_station",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Create Station (admin)",
+      "method": "POST",
+      "url": "{{ base_url }}/api/stations",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" },
+        { "name": "Authorization", "value": "Bearer {{ admin_token }}" }
+      ],
+      "body": { "mimeType": "application/json", "text": "{\n  \"name\": \"Central Station\",\n  \"city\": \"Centerville\",\n  \"latitude\": 48.8566,\n  \"longitude\": 2.3522\n}" }
+    },
+
+    {
+      "_id": "req_create_train_trip",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Create Train Trip (admin)",
+      "method": "POST",
+      "url": "{{ base_url }}/api/train-trips",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" },
+        { "name": "Authorization", "value": "Bearer {{ admin_token }}" }
+      ],
+      "body": { "mimeType": "application/json", "text": "{\n  \"train_number\": \"A123\",\n  \"departure_time\": \"2026-01-08T08:00:00Z\",\n  \"is_weekday\": true,\n  \"departure_station_id\": \"{{ station_id }}\",\n  \"arrival_station_id\": \"{{ station_id }}\"\n}" }
+    },
+
+    {
+      "_id": "fld_user_trips",
+      "_type": "request_group",
+      "parentId": "wrk_sncft",
+      "name": "User Trips"
+    },
+
+    {
+      "_id": "req_declare_user_trip",
+      "_type": "request",
+      "parentId": "fld_user_trips",
+      "name": "Declare User Trip",
+      "method": "POST",
+      "url": "{{ base_url }}/api/user-trips",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" },
+        { "name": "Authorization", "value": "Bearer {{ user_token }}" }
+      ],
+      "body": { "mimeType": "application/json", "text": "{\n  \"train_trip_id\": \"{{ train_trip_id }}\"\n}" }
+    },
+
+    {
+      "_id": "req_apply_reward",
+      "_type": "request",
+      "parentId": "fld_user_trips",
+      "name": "Apply Reward to User Trip",
+      "method": "POST",
+      "url": "{{ base_url }}/api/user-trips/{{ user_trip_id }}/apply-reward",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ user_token }}" }
+      ]
+    },
+
+    {
+      "_id": "req_get_dashboard",
+      "_type": "request",
+      "parentId": "fld_user_trips",
+      "name": "Get Dashboard",
+      "method": "GET",
+      "url": "{{ base_url }}/api/dashboard/me",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ user_token }}" }
+      ]
+    },
+
+    {
+      "_id": "req_get_reward_events",
+      "_type": "request",
+      "parentId": "fld_user_trips",
+      "name": "Get Reward Events",
+      "method": "GET",
+      "url": "{{ base_url }}/api/reward-events",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ user_token }}" }
+      ]
+    }
+  ]
+}

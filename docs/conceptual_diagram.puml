@@ -1,0 +1,54 @@
+Create a UML use case diagram (PlantUML) for a project called
+"SNCFT Weekday Booster".
+
+Actors:
+- Passenger
+- Administrator
+- SNCF GTFS Data Provider (external system)
+
+Use cases for Passenger:
+- Register / Login
+- Consult weekday train offers
+- View boosted weekday trains
+- Earn weekday travel incentives
+- View rewards or points
+
+Use cases for Administrator:
+- Create weekday train offers
+- Update weekday incentive rules
+- Manage boosted trains
+- Monitor weekday travel usage
+
+Use cases for SNCF GTFS Data Provider:
+- Provide train schedules
+
+The system encourages weekday travel instead of weekends.
+Use a simple, clear, academic style.
+Generate valid PlantUML code.
+
+@startuml SNCFT_Weekday_Booster
+left to right direction
+actor Passenger
+actor Administrator
+actor "SNCF GTFS Data Provider" as SNCF_GTFS
+rectangle "SNCFT Weekday Booster System" {
+    Passenger --> (Register / Login)
+    Passenger --> (Consult weekday train offers)
+    Passenger --> (View boosted weekday trains)
+    Passenger --> (Earn weekday travel incentives)
+    Passenger --> (View rewards or points)
+
+    Administrator --> (Create weekday train offers)
+    Administrator --> (Update weekday incentive rules)
+    Administrator --> (Manage boosted trains)
+    Administrator --> (Monitor weekday travel usage)
+
+    SNCF_GTFS --> (Provide train schedules)
+}   
+@enduml
+
+
+
+
+
+

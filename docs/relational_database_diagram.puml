@@ -1,0 +1,149 @@
+Create a RELATIONAL DATABASE diagram (PlantUML) for the project
+"SNCFT Weekday Booster".
+
+This is a PHYSICAL relational schema with tables, primary keys,
+foreign keys, and data types.
+
+Tables and columns:
+
+Table users:
+- id : UUID (PK)
+- email : VARCHAR (UNIQUE, NOT NULL)
+- password_hash : VARCHAR (NOT NULL)
+- role : VARCHAR (NOT NULL)
+- created_at : DATETIME
+- last_login : DATETIME
+
+Table stations:
+- id : UUID (PK)
+- name : VARCHAR (NOT NULL)
+- city : VARCHAR
+- latitude : FLOAT
+- longitude : FLOAT
+
+Table weekday_offers:
+- id : UUID (PK)
+- title : VARCHAR
+- description : TEXT
+- discount_percentage : FLOAT
+- valid_from : DATETIME
+- valid_to : DATETIME
+- active : BOOLEAN
+
+Table train_trips:
+- id : UUID (PK)
+- train_number : VARCHAR (NOT NULL)
+- departure_time : DATETIME (NOT NULL)
+- is_weekday : BOOLEAN
+- departure_station_id : UUID (FK → stations.id)
+- arrival_station_id : UUID (FK → stations.id)
+- weekday_offer_id : UUID (FK → weekday_offers.id, nullable)
+
+Table user_trips:
+- id : UUID (PK)
+- user_id : UUID (FK → users.id)
+- trip_id : UUID (FK → train_trips.id)
+- declared_at : DATETIME
+
+Table incentives:
+- id : UUID (PK)
+- name : VARCHAR
+- condition : TEXT
+- reward_type : VARCHAR
+- reward_value : FLOAT
+
+Table reward_events:
+- id : UUID (PK)
+- user_id : UUID (FK → users.id)
+- incentive_id : UUID (FK → incentives.id)
+- granted_at : DATETIME
+
+Cardinalities to respect:
+
+- stations 1 → N train_trips (departure_station_id)
+- stations 1 → N train_trips (arrival_station_id)
+
+- weekday_offers 1 → N train_trips
+
+- users 1 → N user_trips
+- train_trips 1 → N user_trips
+
+- users 1 → N reward_events
+- incentives 1 → N reward_events
+
+Use crow-foot notation.
+Use vertical layout.
+Generate valid PlantUML code.
+@startuml SNCFT_Weekday_Booster_Relational_Diagram
+hide circle
+entity "users" as users {
+  * id : UUID <<PK>>
+  --
+  * email : VARCHAR <<UNIQUE, NOT NULL>>
+  * password_hash : VARCHAR <<NOT NULL>>
+  * role : VARCHAR <<NOT NULL>>
+  --
+  created_at : DATETIME
+  last_login : DATETIME
+}
+entity "stations" as stations {
+  * id : UUID <<PK>>
+  --
+  * name : VARCHAR <<NOT NULL>>
+  city : VARCHAR
+  latitude : FLOAT
+  longitude : FLOAT
+}
+entity "weekday_offers" as weekday_offers {
+  * id : UUID <<PK>>
+  --
+  title : VARCHAR
+  description : TEXT
+  discount_percentage : FLOAT
+  valid_from : DATETIME
+  valid_to : DATETIME
+  active : BOOLEAN
+}
+entity "train_trips" as train_trips {
+  * id : UUID <<PK>>
+  --
+  * train_number : VARCHAR <<NOT NULL>>
+  * departure_time : DATETIME <<NOT NULL>>
+  is_weekday : BOOLEAN
+  --
+  departure_station_id : UUID <<FK → stations.id>>
+  arrival_station_id : UUID <<FK → stations.id>>
+  weekday_offer_id : UUID <<FK → weekday_offers.id, nullable>>
+}
+entity "user_trips" as user_trips {
+  * id : UUID <<PK>>
+  --
+  * user_id : UUID <<FK → users.id>>
+  * trip_id : UUID <<FK → train_trips.id>>
+  --
+  declared_at : DATETIME
+}
+entity "incentives" as incentives {
+  * id : UUID <<PK>>
+  --
+  name : VARCHAR
+  condition : TEXT
+  reward_type : VARCHAR
+  reward_value : FLOAT
+}
+entity "reward_events" as reward_events {
+  * id : UUID <<PK>>
+  --
+  * user_id : UUID <<FK → users.id>>
+  * incentive_id : UUID <<FK → incentives.id>>
+  --
+  granted_at : DATETIME
+}
+stations ||--o{ train_trips : "departure_station_id"
+stations ||--o{ train_trips : "arrival_station_id"
+weekday_offers ||--o{ train_trips : "weekday_offer_id"
+users ||--o{ user_trips : "user_id" 
+train_trips ||--o{ user_trips : "trip_id"
+users ||--o{ reward_events : "user_id"
+incentives ||--o{ reward_events : "incentive_id"
+@enduml

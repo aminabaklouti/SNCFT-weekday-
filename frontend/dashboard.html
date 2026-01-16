@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - SNCFT Weekday Booster</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-icon">🚆</div>
+        <h2>SNCFT</h2>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item active" data-view="overview">
+          <span class="icon">📊</span>
+          <span>Overview</span>
+        </a>
+        <a href="#" class="nav-item" data-view="trips">
+          <span class="icon">🎫</span>
+          <span>My Trips</span>
+        </a>
+        <a href="#" class="nav-item" data-view="rewards">
+          <span class="icon">🎁</span>
+          <span>Rewards</span>
+        </a>
+        <a href="#" class="nav-item" data-view="offers">
+          <span class="icon">💰</span>
+          <span>Offers</span>
+        </a>
+        <a href="#" class="nav-item" data-view="declare">
+          <span class="icon">➕</span>
+          <span>Declare Trip</span>
+        </a>
+        <a href="#" class="nav-item" data-view="admin" id="adminNav" style="display: none;">
+          <span class="icon">⚙️</span>
+          <span>Admin Panel</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-info" id="userInfo">
+          <div class="user-avatar">👤</div>
+          <div class="user-details">
+            <p class="user-name" id="userName">Loading...</p>
+            <p class="user-role" id="userRole"></p>
+          </div>
+        </div>
+        <button class="btn-logout" onclick="logout()">
+          <span>🚪</span> Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="content-header">
+        <h1 id="pageTitle">Dashboard</h1>
+        <div class="header-actions">
+          <button class="btn-icon" onclick="refreshData()" title="Refresh">
+            <span>🔄</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Overview Section -->
+      <section id="overviewView" class="content-view active">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon blue">🎫</div>
+            <div class="stat-info">
+              <p class="stat-label">Total Trips</p>
+              <p class="stat-value" id="totalTrips">0</p>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon green">📅</div>
+            <div class="stat-info">
+              <p class="stat-label">Weekday Trips</p>
+              <p class="stat-value" id="weekdayTrips">0</p>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon purple">🎁</div>
+            <div class="stat-info">
+              <p class="stat-label">Rewards</p>
+              <p class="stat-value" id="rewardsCount">0</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-sections">
+          <div class="section-card">
+            <h3>Recent Trips</h3>
+            <div id="recentTrips" class="trips-list">
+              <p class="loading-text">Loading...</p>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <h3>Latest Rewards</h3>
+            <div id="recentRewards" class="rewards-list">
+              <p class="loading-text">Loading...</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Trips Section -->
+      <section id="tripsView" class="content-view">
+        <div class="section-card">
+          <h3>All My Trips</h3>
+          <div id="allTrips" class="trips-list-full">
+            <p class="loading-text">Loading...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Rewards Section -->
+      <section id="rewardsView" class="content-view">
+        <div class="section-card">
+          <h3>Rewards History</h3>
+          <div id="allRewards" class="rewards-list-full">
+            <p class="loading-text">Loading...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Offers Section -->
+      <section id="offersView" class="content-view">
+        <div class="section-card">
+          <h3>Active Offers</h3>
+          <div id="activeOffers" class="offers-list">
+            <p class="loading-text">Loading...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Declare Trip Section -->
+      <section id="declareView" class="content-view">
+        <div class="section-card declare-form-card">
+          <h3>Declare a New Trip</h3>
+          
+          <form id="declareTripForm" class="declare-form">
+            <div class="input-group">
+              <label for="trainTripSelect">Select a Train Trip</label>
+              <select id="trainTripSelect" required>
+                <option value="">Loading trips...</option>
+              </select>
+            </div>
+
+            <div id="tripDetails" class="trip-details" style="display: none;">
+              <h4>Trip Details</h4>
+              <div class="detail-row">
+                <span class="detail-label">Train Number:</span>
+                <span class="detail-value" id="detailTrainNumber">-</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Departure:</span>
+                <span class="detail-value" id="detailDeparture">-</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Arrival:</span>
+                <span class="detail-value" id="detailArrival">-</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Type:</span>
+                <span class="detail-value" id="detailWeekday">-</span>
+              </div>
+            </div>
+
+            <div id="declareError" class="error-message" style="display: none;"></div>
+            <div id="declareSuccess" class="success-message" style="display: none;"></div>
+
+            <button type="submit" class="btn-primary">
+              <span class="btn-text">Declare This Trip</span>
+              <span class="btn-loader" style="display: none;">⏳</span>
+            </button>
+          </form>
+
+          <div id="applyRewardSection" style="display: none; margin-top: 20px;">
+            <div class="reward-info">
+              <p>✅ Trip declared successfully!</p>
+              <p>This trip is eligible for weekday rewards.</p>
+            </div>
+            <button id="applyRewardBtn" class="btn-secondary">
+              🎁 Apply Reward
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Admin Section -->
+      <section id="adminView" class="content-view">
+        <div class="admin-grid">
+          <!-- Create Station -->
+          <div class="section-card">
+            <h3>Create Station</h3>
+            <form id="createStationForm" class="admin-form">
+              <div class="input-group">
+                <label for="stationName">Station Name</label>
+                <input type="text" id="stationName" required placeholder="E.g.: Tunis Ville">
+              </div>
+              <div class="input-group">
+                <label for="stationCity">City</label>
+                <input type="text" id="stationCity" placeholder="E.g.: Tunis">
+              </div>
+              <div class="input-group">
+                <label for="stationLat">Latitude</label>
+                <input type="number" step="0.0001" id="stationLat" required placeholder="E.g.: 36.8065">
+              </div>
+              <div class="input-group">
+                <label for="stationLon">Longitude</label>
+                <input type="number" step="0.0001" id="stationLon" required placeholder="E.g.: 10.1815">
+              </div>
+              <div id="stationError" class="error-message"></div>
+              <div id="stationSuccess" class="success-message"></div>
+              <button type="submit" class="btn-primary">Create Station</button>
+            </form>
+          </div>
+
+          <!-- Create Train Trip -->
+          <div class="section-card">
+            <h3>Create Train Trip</h3>
+            <form id="createTripForm" class="admin-form">
+              <div class="input-group">
+                <label for="trainNumber">Train Number</label>
+                <input type="text" id="trainNumber" required placeholder="E.g.: TN101">
+              </div>
+              <div class="input-group">
+                <label for="departureTime">Departure Time</label>
+                <input type="datetime-local" id="departureTime" required>
+              </div>
+              <div class="input-group">
+                <label for="isWeekday">Trip Type</label>
+                <select id="isWeekday" required>
+                  <option value="true">Weekday (Monday-Friday)</option>
+                  <option value="false">Weekend (Saturday-Sunday)</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="departureStation">Departure Station</label>
+                <select id="departureStation" required>
+                  <option value="">Loading...</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="arrivalStation">Arrival Station</label>
+                <select id="arrivalStation" required>
+                  <option value="">Loading...</option>
+                </select>
+              </div>
+              <div id="tripError" class="error-message"></div>
+              <div id="tripSuccess" class="success-message"></div>
+              <button type="submit" class="btn-primary">Create Trip</button>
+            </form>
+          </div>
+
+          <!-- Create Weekday Offer -->
+          <div class="section-card">
+            <h3>Create Weekday Offer</h3>
+            <form id="createOfferForm" class="admin-form">
+              <div class="input-group">
+                <label for="offerTitle">Offer Title</label>
+                <input type="text" id="offerTitle" required placeholder="E.g.: Special Discount">
+              </div>
+              <div class="input-group">
+                <label for="offerDescription">Description</label>
+                <textarea id="offerDescription" rows="3" placeholder="Offer description"></textarea>
+              </div>
+              <div class="input-group">
+                <label for="offerDiscount">Discount Percentage</label>
+                <input type="number" step="0.1" id="offerDiscount" required placeholder="E.g.: 10">
+              </div>
+              <div class="input-group">
+                <label for="offerValidFrom">Valid From</label>
+                <input type="datetime-local" id="offerValidFrom" required>
+              </div>
+              <div class="input-group">
+                <label for="offerValidTo">Valid Until</label>
+                <input type="datetime-local" id="offerValidTo" required>
+              </div>
+              <div id="offerError" class="error-message"></div>
+              <div id="offerSuccess" class="success-message"></div>
+              <button type="submit" class="btn-primary">Create Offer</button>
+            </form>
+          </div>
+
+          <!-- Create Incentive -->
+          <div class="section-card">
+            <h3>Create Incentive</h3>
+            <form id="createIncentiveForm" class="admin-form">
+              <div class="input-group">
+                <label for="incentiveName">Name</label>
+                <input type="text" id="incentiveName" required placeholder="E.g.: Weekday Bonus">
+              </div>
+              <div class="input-group">
+                <label for="incentiveCondition">Condition</label>
+                <input type="text" id="incentiveCondition" required placeholder="E.g.: weekday_trip">
+              </div>
+              <div class="input-group">
+                <label for="incentiveType">Reward Type</label>
+                <select id="incentiveType" required>
+                  <option value="points">Points</option>
+                  <option value="discount">Discount</option>
+                  <option value="voucher">Voucher</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="incentiveValue">Value</label>
+                <input type="number" step="0.1" id="incentiveValue" required placeholder="E.g.: 10">
+              </div>
+              <div id="incentiveError" class="error-message"></div>
+              <div id="incentiveSuccess" class="success-message"></div>
+              <button type="submit" class="btn-primary">Create Incentive</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/trips.js"></script>
+  <script src="js/admin.js"></script> 
+</body>
+</html>
