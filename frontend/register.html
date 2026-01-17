@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SNCFT Weekday Booster - Register</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-card">
+      <div class="logo-section">
+        <div class="logo-icon">🚆</div>
+        <h1 class="brand-title">SNCFT Weekday Booster</h1>
+        <p class="brand-subtitle">Create your account</p>
+      </div>
+
+      <form id="registerForm" class="login-form">
+        <div class="input-group">
+          <label for="email">Email</label>
+          <input id="email" type="email" placeholder="your.email@example.com" required autocomplete="email" />
+        </div>
+
+        <div class="input-group">
+          <label for="password">Password</label>
+          <input id="password" type="password" placeholder="••••••••" required autocomplete="new-password" minlength="6" />
+        </div>
+
+        <div class="input-group">
+          <label for="confirm_password">Confirm password</label>
+          <input id="confirm_password" type="password" placeholder="••••••••" required autocomplete="new-password" minlength="6" />
+        </div>
+
+        <p id="error" class="error-message"></p>
+
+        <button type="submit" class="btn-primary">
+          <span class="btn-text">Create account</span>
+          <span class="btn-loader" style="display:none;">⏳</span>
+        </button>
+      </form>
+
+      <div class="register-link">
+        <p>Already have an account? <a href="index.html">Log in</a></p>
+      </div>
+    </div>
+
+    <div class="background-decoration">
+      <div class="rail-line rail-1"></div>
+      <div class="rail-line rail-2"></div>
+      <div class="rail-line rail-3"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

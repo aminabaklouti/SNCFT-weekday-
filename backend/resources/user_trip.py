@@ -3,6 +3,7 @@ from datetime import datetime
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
 from flask_jwt_extended import jwt_required, get_jwt_identity
+from sqlalchemy.orm import joinedload
 
 from scripts.db import db
 from models.user_trip import UserTrip
@@ -21,10 +22,30 @@ blp = Blueprint("user_trips", "user_trips", url_prefix="/api/user-trips")
 
 
 # =========================
-# Declare user trip
+# List + Declare user trip
 # =========================
 @blp.route("")
 class UserTripListResource(MethodView):
+
+    @jwt_required()
+    @blp.response(200, UserTripSchema(many=True))
+    def get(self):
+        """Return all declared trips for the authenticated user."""
+        user_id = get_jwt_identity()
+        if not user_id:
+            abort(401, message="Invalid token")
+
+        user_trips = (
+            UserTrip.query
+            .options(
+                joinedload(UserTrip.train_trip).joinedload(TrainTrip.departure_station),
+                joinedload(UserTrip.train_trip).joinedload(TrainTrip.arrival_station),
+            )
+            .filter_by(user_id=user_id)
+            .order_by(UserTrip.declared_at.desc())
+            .all()
+        )
+        return user_trips
 
     @jwt_required()
     @blp.arguments(UserTripCreateSchema)
@@ -116,10 +137,7 @@ class UserTripApplyRewardResource(MethodView):
         if not incentive:
             abort(400, message="No active Incentive configured")
 
-        existing = RewardEvent.query.filter_by(
-        user_trip_id=user_trip.id
-        ).first()
-
+        existing = RewardEvent.query.filter_by(user_trip_id=user_trip.id).first()
         if existing:
             abort(409, message="Reward already granted for this trip")
 

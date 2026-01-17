@@ -71,8 +71,12 @@ class TrainTripSchema(Schema):
     train_number = fields.String(dump_only=True)
     departure_time = fields.DateTime(dump_only=True, format="iso")
     is_weekday = fields.Boolean(dump_only=True)
+
     departure_station_id = fields.String(dump_only=True)
     arrival_station_id = fields.String(dump_only=True)
+
+    departure_station = fields.Nested(StationSchema, dump_only=True)
+    arrival_station = fields.Nested(StationSchema, dump_only=True)
 
 
 class TrainTripCreateSchema(Schema):
@@ -95,6 +99,18 @@ class UserTripSchema(Schema):
     user_id = fields.String(dump_only=True)
     train_trip_id = fields.String(dump_only=True)
     declared_at = fields.DateTime(dump_only=True, format="iso")
+    train_trip = fields.Nested(TrainTripSchema, dump_only=True)
+
+
+
+# ✅ AJOUT: schema enrichi (avec TrainTrip)
+class UserTripWithTrainSchema(Schema):
+    id = fields.String(dump_only=True)
+    user_id = fields.String(dump_only=True)
+    train_trip_id = fields.String(dump_only=True)
+    declared_at = fields.DateTime(dump_only=True, format="iso")
+
+    train_trip = fields.Nested(TrainTripSchema, dump_only=True)
 
 
 class WeekdayStatusSchema(Schema):

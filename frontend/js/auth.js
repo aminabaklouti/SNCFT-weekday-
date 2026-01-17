@@ -1,111 +1,141 @@
-// auth.js - Authentication logic
 document.addEventListener("DOMContentLoaded", () => {
-  const form = document.getElementById("loginForm");
-  const errorDiv = document.getElementById("error");
+  // If already logged in, redirect away from auth pages
+  const token = localStorage.getItem("access_token");
+  const isAuthPage =
+    window.location.pathname.endsWith("/index.html") ||
+    window.location.pathname.endsWith("/register.html") ||
+    window.location.pathname === "/" ||
+    window.location.pathname.endsWith("/");
 
-  if (!form) {
-    console.error("loginForm not found in HTML");
+  if (token && isAuthPage) {
+    window.location.href = "dashboard.html";
     return;
   }
 
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
+  // Shared helpers
+  function setError(errorDiv, msg) {
+    if (!errorDiv) return;
+    errorDiv.textContent = msg || "";
+    errorDiv.style.display = msg ? "block" : "none";
+  }
 
-    // Get form elements
-    const emailInput = document.getElementById("email");
-    const passwordInput = document.getElementById("password");
+  function setLoading(form, loading) {
+    if (!form) return;
     const submitBtn = form.querySelector('button[type="submit"]');
-    const btnText = submitBtn.querySelector('.btn-text');
-    const btnLoader = submitBtn.querySelector('.btn-loader');
+    if (!submitBtn) return;
+    const btnText = submitBtn.querySelector(".btn-text");
+    const btnLoader = submitBtn.querySelector(".btn-loader");
 
-    const email = emailInput.value.trim();
-    const password = passwordInput.value;
+    submitBtn.disabled = loading;
+    if (btnText) btnText.style.display = loading ? "none" : "inline";
+    if (btnLoader) btnLoader.style.display = loading ? "inline" : "none";
+  }
 
-    // Clear previous errors
-    errorDiv.textContent = "";
-    errorDiv.style.display = "none";
+  // ============ LOGIN ============
+  const loginForm = document.getElementById("loginForm");
+  if (loginForm) {
+    const errorDiv = document.getElementById("error");
 
-    // Show loading state
-    submitBtn.disabled = true;
-    btnText.style.display = "none";
-    btnLoader.style.display = "inline";
-
-    try {
-      const res = await fetch(`${API_URL}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password })
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || data.msg || "Email ou mot de passe incorrect");
-      }
-
-      // Store tokens and user info
-      localStorage.setItem("access_token", data.access_token);
-      if (data.refresh_token) {
-        localStorage.setItem("refresh_token", data.refresh_token);
-      }
-      localStorage.setItem("user_email", data.email);
-      localStorage.setItem("user_role", data.role);
-
-      // Redirect to dashboard
-      window.location.href = "dashboard.html";
-
-    } catch (error) {
-      console.error("Login error:", error);
-      errorDiv.textContent = error.message || "Une erreur s'est produite lors de la connexion";
-      errorDiv.style.display = "block";
-
-      // Reset button state
-      submitBtn.disabled = false;
-      btnText.style.display = "inline";
-      btnLoader.style.display = "none";
-    }
-  });
-
-  // Handle register link (if you want to add registration later)
-  const registerLink = document.getElementById("registerLink");
-  if (registerLink) {
-    registerLink.addEventListener("click", (e) => {
+    loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      alert("La fonctionnalité d'inscription sera bientôt disponible !");
+
+      const email = (document.getElementById("email")?.value || "").trim();
+      const password = document.getElementById("password")?.value || "";
+
+      setError(errorDiv, "");
+      setLoading(loginForm, true);
+
+      try {
+        const res = await fetch(`${API_URL}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          throw new Error(data.message || data.msg || "Email or password is incorrect");
+        }
+
+        localStorage.setItem("access_token", data.access_token);
+        if (data.refresh_token) localStorage.setItem("refresh_token", data.refresh_token);
+        localStorage.setItem("user_email", data.email || email);
+        localStorage.setItem("user_role", data.role || "passenger");
+
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        console.error("Login error:", err);
+        setError(errorDiv, err.message || "An error occurred during login");
+        setLoading(loginForm, false);
+      }
+    });
+  }
+
+  // ============ REGISTER ============
+  const registerForm = document.getElementById("registerForm");
+  if (registerForm) {
+    const errorDiv = document.getElementById("error");
+
+    registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const email = (document.getElementById("email")?.value || "").trim();
+      const password = document.getElementById("password")?.value || "";
+      const confirmPassword = document.getElementById("confirm_password")?.value || "";
+
+      setError(errorDiv, "");
+
+      if (password !== confirmPassword) {
+        setError(errorDiv, "Passwords do not match");
+        return;
+      }
+      if (password.length < 6) {
+        setError(errorDiv, "Password must be at least 6 characters");
+        return;
+      }
+
+      setLoading(registerForm, true);
+
+      try {
+        const res = await fetch(`${API_URL}/auth/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, role: "passenger" })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          throw new Error(data.message || data.msg || "Registration failed");
+        }
+
+        alert("✅ Account created successfully! Please log in.");
+        window.location.href = "index.html";
+      } catch (err) {
+        console.error("Register error:", err);
+        setError(errorDiv, err.message || "An error occurred during registration");
+        setLoading(registerForm, false);
+      }
     });
   }
 });
 
-// Logout function (can be called from dashboard)
+// Logout function used from dashboard
 function logout() {
   const token = localStorage.getItem("access_token");
-  
+
   if (token) {
-    // Call logout endpoint
     fetch(`${API_URL}/auth/logout`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
-      }
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
     }).catch(err => console.error("Logout error:", err));
   }
 
-  // Clear local storage
   localStorage.removeItem("access_token");
   localStorage.removeItem("refresh_token");
   localStorage.removeItem("user_email");
   localStorage.removeItem("user_role");
 
-  // Redirect to login
   window.location.href = "index.html";
-}
-
-// Check if user is already logged in (for login page)
-if (window.location.pathname.includes("index.html") || window.location.pathname === "/") {
-  const token = localStorage.getItem("access_token");
-  if (token) {
-    // User is already logged in, redirect to dashboard
-    window.location.href = "dashboard.html";
-  }
 }

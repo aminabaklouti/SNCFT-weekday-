@@ -24,8 +24,8 @@
 #
 # Return only valid Python code.
 import uuid
-from datetime import datetime
 from scripts.db import db
+
 class TrainTrip(db.Model):
     __tablename__ = "train_trips"
 
@@ -36,3 +36,15 @@ class TrainTrip(db.Model):
 
     departure_station_id = db.Column(db.String(36), db.ForeignKey("stations.id"), nullable=False)
     arrival_station_id = db.Column(db.String(36), db.ForeignKey("stations.id"), nullable=False)
+
+
+    departure_station = db.relationship(
+        "Station",
+        foreign_keys=[departure_station_id],
+        lazy="joined"
+    )
+    arrival_station = db.relationship(
+        "Station",
+        foreign_keys=[arrival_station_id],
+        lazy="joined"
+    )

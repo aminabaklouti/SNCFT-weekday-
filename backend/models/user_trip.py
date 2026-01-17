@@ -27,6 +27,7 @@
 import uuid
 from datetime import datetime
 from scripts.db import db
+
 class UserTrip(db.Model):
     __tablename__ = "user_trips"
 
@@ -36,3 +37,4 @@ class UserTrip(db.Model):
     declared_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+    train_trip = db.relationship("TrainTrip", lazy="joined")

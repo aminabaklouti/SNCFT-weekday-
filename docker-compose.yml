@@ -8,6 +8,8 @@ services:
       - FLASK_ENV=development
       - FLASK_DEBUG=1
       - PYTHONUNBUFFERED=1
+    volumes:
+      - sncft_db:/app/instance
     restart: unless-stopped
     networks:
       - sncft-network
@@ -26,3 +28,6 @@ services:
 networks:
   sncft-network:
     driver: bridge
+
+volumes:
+  sncft_db:

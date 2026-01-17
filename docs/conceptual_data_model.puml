@@ -68,6 +68,7 @@ Use meaningful relationship names (declares, applies to, receives, generates).
 Use vertical layout.
 Use a clean academic style.
 Generate valid PlantUML code.
+
 @startuml SNCFT_Weekday_Booster_Conceptual_ER_Diagram
 entity "User" as User {
     + id : UUID

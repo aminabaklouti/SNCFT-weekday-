@@ -28,7 +28,7 @@ def create_app():
     # --- Extensions ---
     db.init_app(app)
     JWTManager(app)
-    CORS(app, origins=app.config["CORS_ORIGINS"])
+    CORS(app, resources={r"/api/*": {"origins": "*"}})
 
     # --- API / OpenAPI ---
     api = Api(app)

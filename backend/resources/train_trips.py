@@ -1,6 +1,7 @@
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
 from flask_jwt_extended import jwt_required, get_jwt
+from sqlalchemy.orm import joinedload  # ✅ AJOUTEZ CETTE LIGNE
 
 from models.train_trip import TrainTrip
 from models.station import Station
@@ -16,7 +17,11 @@ class TrainTripListResource(MethodView):
     @blp.response(200, TrainTripSchema(many=True))
     def get(self):
         """Return all train trips."""
-        return TrainTrip.query.all()
+        # ✅ MODIFIEZ CETTE LIGNE
+        return TrainTrip.query.options(
+            joinedload(TrainTrip.departure_station),
+            joinedload(TrainTrip.arrival_station)
+        ).all()
 
     @jwt_required()
     @blp.arguments(TrainTripCreateSchema)

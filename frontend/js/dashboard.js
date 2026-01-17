@@ -1,4 +1,8 @@
 // dashboard.js - Main dashboard logic
+
+// Cache for train trips (used by My Trips if backend doesn't return nested train_trip)
+let trainTripsCache = null;
+
 document.addEventListener("DOMContentLoaded", () => {
   // Protect page - require authentication
   requireAuth();
@@ -23,7 +27,7 @@ async function initDashboard() {
     await loadOffers();
   } catch (error) {
     console.error("Dashboard initialization error:", error);
-    showError("Erreur lors du chargement du dashboard");
+    showError("Error loading the dashboard");
   }
 }
 
@@ -34,8 +38,10 @@ async function loadUserInfo() {
     const userRole = localStorage.getItem("user_role");
 
     if (userEmail && userRole) {
-      document.getElementById("userName").textContent = userEmail;
-      document.getElementById("userRole").textContent = userRole;
+      const userNameEl = document.getElementById("userName");
+      const userRoleEl = document.getElementById("userRole");
+      if (userNameEl) userNameEl.textContent = userEmail;
+      if (userRoleEl) userRoleEl.textContent = userRole;
     }
   } catch (error) {
     console.error("Error loading user info:", error);
@@ -46,18 +52,23 @@ async function loadUserInfo() {
 async function loadDashboardData() {
   try {
     const data = await getDashboardData();
-
     if (!data) return;
 
     // Update stats
-    document.getElementById("totalTrips").textContent = data.stats.total_trips || 0;
-    document.getElementById("weekdayTrips").textContent = data.stats.weekday_trips || 0;
-    document.getElementById("rewardsCount").textContent = data.stats.rewards_count || 0;
+    const totalTripsEl = document.getElementById("totalTrips");
+    const weekdayTripsEl = document.getElementById("weekdayTrips");
+    const rewardsCountEl = document.getElementById("rewardsCount");
+
+    if (totalTripsEl) totalTripsEl.textContent = data.stats.total_trips || 0;
+    if (weekdayTripsEl) weekdayTripsEl.textContent = data.stats.weekday_trips || 0;
+    if (rewardsCountEl) rewardsCountEl.textContent = data.stats.rewards_count || 0;
 
     // Update user info
     if (data.user) {
-      document.getElementById("userName").textContent = data.user.email;
-      document.getElementById("userRole").textContent = data.user.role;
+      const userNameEl = document.getElementById("userName");
+      const userRoleEl = document.getElementById("userRole");
+      if (userNameEl) userNameEl.textContent = data.user.email;
+      if (userRoleEl) userRoleEl.textContent = data.user.role;
     }
 
     // Display recent trips
@@ -65,19 +76,19 @@ async function loadDashboardData() {
 
     // Display recent rewards
     displayRecentRewards(data.rewards || []);
-
   } catch (error) {
     console.error("Error loading dashboard data:", error);
-    showError("Erreur lors du chargement des données");
+    showError("Error loading dashboard data");
   }
 }
 
 // Display recent trips
 function displayRecentTrips(trips) {
   const container = document.getElementById("recentTrips");
-  
+  if (!container) return;
+
   if (!trips || trips.length === 0) {
-    container.innerHTML = '<p class="loading-text">Aucun trajet trouvé</p>';
+    container.innerHTML = '<p class="loading-text">No trips found</p>';
     return;
   }
 
@@ -86,10 +97,10 @@ function displayRecentTrips(trips) {
       <div class="trip-header">
         <span class="trip-number">🚆 Train ${trip.train_number || "N/A"}</span>
         <span class="trip-badge ${trip.is_weekday ? 'weekday' : 'weekend'}">
-          ${trip.is_weekday ? '✓ Semaine' : '⊗ Weekend'}
+          ${trip.is_weekday ? '✓ Weekday' : '⊗ Weekend'}
         </span>
       </div>
-      <p class="trip-meta">Déclaré le ${formatDate(trip.declared_at)}</p>
+      <p class="trip-meta">Declared on ${formatDate(trip.declared_at)}</p>
     </div>
   `).join('');
 }
@@ -97,51 +108,96 @@ function displayRecentTrips(trips) {
 // Display recent rewards
 function displayRecentRewards(rewards) {
   const container = document.getElementById("recentRewards");
-  
+  if (!container) return;
+
   if (!rewards || rewards.length === 0) {
-    container.innerHTML = '<p class="loading-text">Aucune récompense</p>';
+    container.innerHTML = '<p class="loading-text">No rewards</p>';
     return;
   }
 
   container.innerHTML = rewards.map(reward => `
     <div class="reward-item">
       <div class="trip-header">
-        <span class="trip-number">🎁 Récompense</span>
+        <span class="trip-number">🎁 Reward</span>
         <span class="reward-amount">+10 pts</span>
       </div>
-      <p class="trip-meta">Accordée le ${formatDate(reward.granted_at)}</p>
+      <p class="trip-meta">Granted on ${formatDate(reward.granted_at)}</p>
     </div>
   `).join('');
 }
 
-// Load all trips (for trips view)
+// ============================================
+// ✅ MY TRIPS (All declared trips)
+// Works with:
+// 1) backend returns nested: ut.train_trip
+// 2) backend returns only IDs: ut.train_trip_id -> we fetch /train-trips once
+// Requires backend endpoint: GET /api/user-trips
+// ============================================
 async function loadAllTrips() {
-  try {
-    const data = await getDashboardData();
-    const container = document.getElementById("allTrips");
+  const container = document.getElementById("allTrips");
+  if (!container) return;
 
-    if (!data || !data.recent_trips || data.recent_trips.length === 0) {
-      container.innerHTML = '<p class="loading-text">Aucun trajet trouvé</p>';
+  container.innerHTML = '<p class="loading-text">Loading...</p>';
+
+  try {
+    const userTrips = await apiCall('/user-trips'); // must exist in backend
+
+    if (!userTrips || userTrips.length === 0) {
+      container.innerHTML = '<p class="loading-text">No trips found</p>';
       return;
     }
 
-    // For now, showing recent trips. You could add a separate endpoint for all trips
-    container.innerHTML = data.recent_trips.map(trip => `
-      <div class="trip-item">
-        <div class="trip-header">
-          <span class="trip-number">🚆 Train ${trip.train_number || "N/A"}</span>
-          <span class="trip-badge ${trip.is_weekday ? 'weekday' : 'weekend'}">
-            ${trip.is_weekday ? '✓ Semaine' : '⊗ Weekend'}
-          </span>
+    // If backend doesn't return nested train_trip, load cache from /train-trips once
+    const needsCache = userTrips.some(ut => !ut.train_trip && ut.train_trip_id);
+    if (needsCache) {
+      await ensureTrainTripsCache();
+    }
+
+    container.innerHTML = userTrips.map(ut => {
+      const t = ut.train_trip || (trainTripsCache ? trainTripsCache.get(ut.train_trip_id) : null);
+
+      const trainNumber = t?.train_number || "N/A";
+      const isWeekday = !!t?.is_weekday;
+
+      const fromName = t?.departure_station?.name || "Unknown";
+      const toName = t?.arrival_station?.name || "Unknown";
+
+      const depTime = t?.departure_time ? formatDate(t.departure_time) : null;
+
+      return `
+        <div class="trip-item">
+          <div class="trip-header">
+            <span class="trip-number">🚆 Train ${trainNumber}</span>
+            <span class="trip-badge ${isWeekday ? 'weekday' : 'weekend'}">
+              ${isWeekday ? '✓ Weekday' : '⊗ Weekend'}
+            </span>
+          </div>
+          <p class="trip-meta">
+            <strong>Route:</strong> ${fromName} → ${toName}<br>
+            ${depTime ? `<strong>Departure:</strong> ${depTime}<br>` : ''}
+            <strong>Declared:</strong> ${formatDate(ut.declared_at)}
+          </p>
         </div>
-        <p class="trip-meta">
-          <strong>ID:</strong> ${trip.id}<br>
-          <strong>Déclaré:</strong> ${formatDate(trip.declared_at)}
-        </p>
-      </div>
-    `).join('');
+      `;
+    }).join('');
+
   } catch (error) {
     console.error("Error loading all trips:", error);
+    container.innerHTML = '<p class="loading-text">Error while loading trips</p>';
+  }
+}
+
+// Fetch /train-trips once and store in a Map(id -> trip)
+async function ensureTrainTripsCache() {
+  if (trainTripsCache) return;
+
+  try {
+    const trips = await apiCall('/train-trips');
+    trainTripsCache = new Map();
+    (trips || []).forEach(t => trainTripsCache.set(t.id, t));
+  } catch (err) {
+    console.error("Failed to build trainTripsCache:", err);
+    trainTripsCache = new Map();
   }
 }
 
@@ -150,29 +206,30 @@ async function loadAllRewards() {
   try {
     const rewards = await getRewardEvents();
     const container = document.getElementById("allRewards");
+    if (!container) return;
 
     if (!rewards || rewards.length === 0) {
-      container.innerHTML = '<p class="loading-text">Aucune récompense trouvée</p>';
+      container.innerHTML = '<p class="loading-text">No rewards found</p>';
       return;
     }
 
     container.innerHTML = rewards.map(reward => `
       <div class="reward-item">
         <div class="trip-header">
-          <span class="trip-number">🎁 Récompense</span>
+          <span class="trip-number">🎁 Reward</span>
           <span class="reward-amount">+10 pts</span>
         </div>
         <p class="trip-meta">
           <strong>ID:</strong> ${reward.id}<br>
-          <strong>Trajet:</strong> ${reward.user_trip_id}<br>
-          <strong>Accordée:</strong> ${formatDate(reward.granted_at)}
+          <strong>Trip:</strong> ${reward.user_trip_id}<br>
+          <strong>Granted:</strong> ${formatDate(reward.granted_at)}
         </p>
       </div>
     `).join('');
   } catch (error) {
     console.error("Error loading all rewards:", error);
-    document.getElementById("allRewards").innerHTML = 
-      '<p class="loading-text">Erreur lors du chargement</p>';
+    const container = document.getElementById("allRewards");
+    if (container) container.innerHTML = '<p class="loading-text">Error while loading rewards</p>';
   }
 }
 
@@ -181,11 +238,10 @@ async function loadOffers() {
   try {
     const offers = await getActiveOffers();
     const container = document.getElementById("activeOffers");
-
-    if (!container) return; // Container might not exist on current view
+    if (!container) return;
 
     if (!offers || offers.length === 0) {
-      container.innerHTML = '<p class="loading-text">Aucune offre active</p>';
+      container.innerHTML = '<p class="loading-text">No active offers</p>';
       return;
     }
 
@@ -197,7 +253,7 @@ async function loadOffers() {
         </div>
         <p class="trip-meta">
           ${offer.description || ''}<br>
-          <strong>Valide:</strong> ${formatDateShort(offer.valid_from)} - ${formatDateShort(offer.valid_to)}
+          <strong>Valid:</strong> ${formatDateShort(offer.valid_from)} - ${formatDateShort(offer.valid_to)}
         </p>
       </div>
     `).join('');
@@ -209,16 +265,14 @@ async function loadOffers() {
 // Setup navigation between views
 function setupNavigation() {
   const navItems = document.querySelectorAll('.nav-item');
-  
+
   navItems.forEach(item => {
     item.addEventListener('click', (e) => {
       e.preventDefault();
-      
-      // Update active nav item
+
       navItems.forEach(nav => nav.classList.remove('active'));
       item.classList.add('active');
-      
-      // Get view to show
+
       const viewName = item.getAttribute('data-view');
       showView(viewName);
     });
@@ -227,31 +281,29 @@ function setupNavigation() {
 
 // Show specific view
 function showView(viewName) {
-  // Hide all views
   document.querySelectorAll('.content-view').forEach(view => {
     view.classList.remove('active');
   });
 
-  // Update page title
   const titles = {
-    overview: 'Tableau de bord',
-    trips: 'Mes trajets',
-    rewards: 'Récompenses',
-    offers: 'Offres actives',
-    declare: 'Déclarer un trajet'
+    overview: 'Dashboard',
+    trips: 'My Trips',
+    rewards: 'Rewards',
+    offers: 'Active Offers',
+    declare: 'Declare a Trip',
+    admin: 'Admin Panel'
   };
 
-  document.getElementById('pageTitle').textContent = titles[viewName] || 'Dashboard';
+  const titleEl = document.getElementById('pageTitle');
+  if (titleEl) titleEl.textContent = titles[viewName] || 'Dashboard';
 
-  // Show selected view
   const viewId = viewName + 'View';
   const viewElement = document.getElementById(viewId);
-  
+
   if (viewElement) {
     viewElement.classList.add('active');
-    
-    // Load data for specific views
-    switch(viewName) {
+
+    switch (viewName) {
       case 'trips':
         loadAllTrips();
         break;
@@ -262,7 +314,10 @@ function showView(viewName) {
         loadOffers();
         break;
       case 'declare':
-        // trips.js will handle this
+        // trips.js handles declare section
+        break;
+      case 'overview':
+        // already loaded by initDashboard
         break;
     }
   }
@@ -271,36 +326,33 @@ function showView(viewName) {
 // Refresh all data
 async function refreshData() {
   const btn = document.querySelector('.btn-icon');
-  btn.style.transform = 'rotate(360deg)';
-  
+  if (btn) btn.style.transform = 'rotate(360deg)';
+
   await loadDashboardData();
-  
+
   setTimeout(() => {
-    btn.style.transform = 'rotate(0deg)';
+    if (btn) btn.style.transform = 'rotate(0deg)';
   }, 300);
 }
 
 // Show error message
 function showError(message) {
-  // You could implement a toast notification here
   console.error(message);
   alert(message);
 }
 
 // Show success message
 function showSuccess(message) {
-  // You could implement a toast notification here
   console.log(message);
   alert(message);
 }
 
-// Fonction de déconnexion (globale pour être appelée depuis le HTML)
+// Global logout (optional, your HTML uses localStorage.clear directly)
 window.logout = async function() {
   const token = localStorage.getItem("access_token");
-  
+
   if (token) {
     try {
-      // Appeler l'endpoint de logout
       await fetch(`${API_URL}/auth/logout`, {
         method: "POST",
         headers: {
@@ -313,12 +365,10 @@ window.logout = async function() {
     }
   }
 
-  // Nettoyer le localStorage
   localStorage.removeItem("access_token");
   localStorage.removeItem("refresh_token");
   localStorage.removeItem("user_email");
   localStorage.removeItem("user_role");
 
-  // Rediriger vers la page de login
   window.location.href = "index.html";
-}
+};
